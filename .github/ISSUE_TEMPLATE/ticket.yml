@@ -1,21 +1,100 @@
 name: Change ticket
-description: Propose a change to the main codebase
-title: "[Ticket]: "
+description: Propose a change, report a bug, or flag a problem in the control system
+title: "[Area]: short description"
+labels: ["new"]
+projects: ["UCI-HyperXite/9"]
 body:
-  - type: textarea
-    id: description
+  - type: markdown
     attributes:
-      label: What do you want to change?
-      description: Short description of the change and why.
+      value: |
+        Be specific. Someone else should be able to pick this up without asking you questions.
+        Anything touching the FSM or fault handling will need extra review.
+
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      options:
+        - Bug (current behavior is wrong)
+        - Change / improvement
+        - New feature
+        - Safety concern
+        - Cleanup / refactor
     validations:
       required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - FSM / state logic
+        - Fault handling
+        - ESP32
+        - GUI
+        - Sensors - INA219
+        - Sensors - LiDAR
+        - Sensors - MPU6050
+        - Sensors - Thermistor
+        - Sensor integration
+        - Tests / CI
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you want to change, and why?
+      description: Describe the current behavior, what it should be instead, and why it matters.
+    validations:
+      required: true
+
+  - type: input
+    id: states
+    attributes:
+      label: FSM states / transitions involved
+      description: Only if this touches the state machine.
+      placeholder: "e.g. BRAKING → IDLE"
+
   - type: textarea
     id: files
     attributes:
-      label: Files you plan to change
-      description: One per line, e.g. src/api/users.js
+      label: Files you expect to change
+      description: One per line, if you know.
       placeholder: |
-        src/...
+        esp32/...
         tests/...
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce / where it was seen
+      description: For bugs. Include steps, setup (bench / sim / full pod), and logs if you have them.
+
+  - type: textarea
+    id: testing
+    attributes:
+      label: How will this be tested?
+      description: What will prove the change works and didn't break anything else?
     validations:
-      required: false
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Low (cosmetic / cleanup)
+        - Medium (wrong behavior, has a workaround)
+        - High (blocks testing)
+        - Critical (safety, could damage hardware or hurt someone)
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Suggested fix, related issues (#number), screenshots.
