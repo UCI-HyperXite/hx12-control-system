@@ -21,6 +21,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "main.h"
+#include <math.h>
 #include "cmsis_os.h"
 
 /* Private includes ----------------------------------------------------------*/
@@ -199,25 +200,25 @@ void MX_FREERTOS_Init(void) {
 
   /* Create the thread(s) */
   /* creation of lidarTask */
-  lidarTaskHandle = osThreadNew(StartLidarTask, NULL, &lidarTask_attributes);
-
-  /* creation of mpuTask */
-  mpuTaskHandle = osThreadNew(StartMPUTask, NULL, &mpuTask_attributes);
+//  lidarTaskHandle = osThreadNew(StartLidarTask, NULL, &lidarTask_attributes);
+//
+//  /* creation of mpuTask */
+//  mpuTaskHandle = osThreadNew(StartMPUTask, NULL, &mpuTask_attributes);
 
   /* creation of thermistorsTask */
   thermistorsTaskHandle = osThreadNew(StartThermistorsTask, NULL, &thermistorsTask_attributes);
 
   /* creation of INATask */
-  INATaskHandle = osThreadNew(StartINATask, NULL, &INATask_attributes);
-
+//  INATaskHandle = osThreadNew(StartINATask, NULL, &INATask_attributes);
+//
   /* creation of telemetryTask */
   telemetryTaskHandle = osThreadNew(StartTelemetryTask, NULL, &telemetryTask_attributes);
-
+//
   /* creation of commandTask */
   commandTaskHandle = osThreadNew(StartCommandTask, NULL, &commandTask_attributes);
-
-  /* creation of fsmTask */
-  fsmTaskHandle = osThreadNew(StartFSMTask, NULL, &fsmTask_attributes);
+//
+//  /* creation of fsmTask */
+//  fsmTaskHandle = osThreadNew(StartFSMTask, NULL, &fsmTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -342,44 +343,71 @@ void StartMPUTask(void *argument)
 * @retval None
 */
 /* USER CODE END Header_StartThermistorsTask */
+//void StartThermistorsTask(void *argument)
+//{
+//  /* USER CODE BEGIN StartThermistorsTask */
+//	printf("Thermistor Waiting\r\n");
+//	osEventFlagsWait(GUIConnectionFlag, GUI_CONNECTED, osFlagsWaitAll | osFlagsNoClear, osWaitForever);
+//	osEventFlagsWait(adcFlag, ADC_READY_FLAG, osFlagsNoClear, osWaitForever);
+//	osEventFlagsWait(sensorInitFlag, SENSOR_INIT_DONE, osFlagsNoClear, osWaitForever);
+//
+//	uint32_t startTime = HAL_GetTick();
+//	uint32_t hours = 0;
+//	uint32_t minutes = 0;
+//	uint32_t seconds = 0;
+//	uint32_t time_elapsed = 0;
+//
+////	SensorData *data = (SensorData *)argument;
+//  /* Infinite loop */
+//	for(;;)
+//	{
+//		osEventFlagsWait(GUIConnectionFlag, GUI_CONNECTED, osFlagsWaitAll | osFlagsNoClear, osWaitForever);
+//		osEventFlagsWait(sensorInitFlag, SENSOR_INIT_DONE, osFlagsNoClear, osWaitForever);
+////		printf("Thermistors Running\r\n");
+//		if (convCompleted) {
+////			printf("Thermistors Written\r\n");
+//			convCompleted = 0;
+//			time_elapsed = HAL_GetTick() - startTime;
+//			convert_millis_to_hms(time_elapsed, &hours, &minutes, &seconds);
+//			for (int i=0; i<THERMISTOR_COUNT; i++) {
+//				thermistorValues[i] = ntc_convertToC(rawValues[i]);;
+//			}
+//
+//			osMutexAcquire(sensorMutex, osWaitForever);
+//			memcpy(sensorData.thermistors, thermistorValues, sizeof(sensorData.thermistors));
+//			//memcpy(data->thermistors, thermistorValues, sizeof(data->thermistors));
+//			osMutexRelease(sensorMutex);
+//		}
+//		osDelay(100);
+//	  }
+//  /* USER CODE END StartThermistorsTask */
+//}
+
+
 void StartThermistorsTask(void *argument)
 {
-  /* USER CODE BEGIN StartThermistorsTask */
-	printf("Thermistor Waiting\r\n");
-	osEventFlagsWait(GUIConnectionFlag, GUI_CONNECTED, osFlagsWaitAll | osFlagsNoClear, osWaitForever);
+	memset(rawValues, 0, sizeof(rawValues));
+	firstConversionComplete = 0;
+	if (HAL_ADC_Start_DMA(&hadc1, (uint32_t*)rawValues, THERMISTOR_COUNT) != HAL_OK) {
+		printf("ADC DMA failed to start\r\n");
+	}
 	osEventFlagsWait(adcFlag, ADC_READY_FLAG, osFlagsNoClear, osWaitForever);
-	osEventFlagsWait(sensorInitFlag, SENSOR_INIT_DONE, osFlagsNoClear, osWaitForever);
 
-	uint32_t startTime = HAL_GetTick();
-	uint32_t hours = 0;
-	uint32_t minutes = 0;
-	uint32_t seconds = 0;
-	uint32_t time_elapsed = 0;
-
-//	SensorData *data = (SensorData *)argument;
-  /* Infinite loop */
 	for(;;)
 	{
 		osEventFlagsWait(GUIConnectionFlag, GUI_CONNECTED, osFlagsWaitAll | osFlagsNoClear, osWaitForever);
-		osEventFlagsWait(sensorInitFlag, SENSOR_INIT_DONE, osFlagsNoClear, osWaitForever);
-//		printf("Thermistors Running\r\n");
 		if (convCompleted) {
-//			printf("Thermistors Written\r\n");
 			convCompleted = 0;
-			time_elapsed = HAL_GetTick() - startTime;
-			convert_millis_to_hms(time_elapsed, &hours, &minutes, &seconds);
-			for (int i=0; i<THERMISTOR_COUNT; i++) {
-				thermistorValues[i] = ntc_convertToC(rawValues[i]);;
+			for (int i = 0; i < THERMISTOR_COUNT; i++) {
+				float t = ntc_convertToC(rawValues[i]);
+				thermistorValues[i] = isfinite(t) ? t : 0.0f;   // #include <math.h>
 			}
-
 			osMutexAcquire(sensorMutex, osWaitForever);
 			memcpy(sensorData.thermistors, thermistorValues, sizeof(sensorData.thermistors));
-			//memcpy(data->thermistors, thermistorValues, sizeof(data->thermistors));
 			osMutexRelease(sensorMutex);
 		}
 		osDelay(100);
-	  }
-  /* USER CODE END StartThermistorsTask */
+	}
 }
 
 /* USER CODE BEGIN Header_StartINATask */

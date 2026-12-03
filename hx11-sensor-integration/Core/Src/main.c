@@ -26,6 +26,7 @@
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
+#include "throttleDriver.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -50,7 +51,9 @@
 COM_InitTypeDef BspCOMInit;
 
 /* USER CODE BEGIN PV */
-
+//SensorData sensorData;
+//__attribute__((section(".dma_buffer"), aligned(32)))
+//uint16_t adcBuf[16];   /* 8 used, padded to 32 bytes */
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -103,6 +106,13 @@ int main(void)
   MX_I2C1_Init();
   //MX_SDMMC1_SD_Init();
   /* USER CODE BEGIN 2 */
+
+  printf("Throttle test starting\r\n");
+  accelerate(0);
+  HAL_Delay(500);
+  accelerate(204); // 5%
+  printf("Throttle started\r\n");
+
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -129,6 +139,7 @@ int main(void)
   }
 
   /* Start scheduler */
+
   osKernelStart();
 
   /* We should never get here as control is now taken by the scheduler */
